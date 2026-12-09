@@ -7,7 +7,7 @@ module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 (* ECharts JSON for cactus plot *)
 let handle_show_echarts (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "show-echarts" @/ string_urlencoded @/ return)
   @@ fun q_arg _req ->
   let@ _chrono = query_wrap (Error.wrapf "serving /show-echarts/%s" q_arg) in

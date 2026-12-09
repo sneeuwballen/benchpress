@@ -6,7 +6,7 @@ module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 
 let handle_user_meta_get (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "user-meta" @/ string_urlencoded @/ return)
   @@ fun file _req ->
   let@ _chrono = query_wrap (Error.wrapf "serving /user-meta/%s" file) in
@@ -25,7 +25,7 @@ let handle_user_meta_get (self : Server_common.t) : unit =
 
 let handle_user_meta_post (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`POST
+  Server_common.add_route_handler self ~meth:`POST
     H.Route.(exact "user-meta" @/ string_urlencoded @/ return)
   @@ fun file req ->
   let@ _chrono = query_wrap (Error.wrapf "POST /user-meta/%s" file) in
@@ -54,7 +54,7 @@ let handle_user_meta_post (self : Server_common.t) : unit =
 
 let handle_user_meta_delete (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`DELETE
+  Server_common.add_route_handler self ~meth:`DELETE
     H.Route.(
       exact "user-meta" @/ string_urlencoded @/ string_urlencoded @/ return)
   @@ fun file key _req ->

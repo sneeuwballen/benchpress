@@ -27,7 +27,7 @@ let handle_delete (self : Server_common.t) : unit =
     (* return empty html *)
     H.Response.make_string ~headers:default_html_headers (Ok "")
   in
-  H.add_route_handler self.server ~meth:`DELETE
+  Server_common.add_route_handler self ~meth:`DELETE
     ~middlewares:
       [
         Auth_middleware.middleware ~allow_localhost:self.allow_localhost

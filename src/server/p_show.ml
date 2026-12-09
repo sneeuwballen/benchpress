@@ -7,7 +7,7 @@ module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 (* show individual files *)
 let handle_show (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "show" @/ string_urlencoded @/ return)
   @@ fun file _req ->
   let@ chrono = query_wrap (Error.wrapf "serving %s" @@ uri_show file) in
@@ -143,7 +143,7 @@ let handle_show (self : Server_common.t) : unit =
 (* prover in a given file *)
 let handle_prover_in (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(
       exact "prover-in" @/ string_urlencoded @/ string_urlencoded @/ return)
   @@ fun file p_name _req ->

@@ -7,7 +7,7 @@ module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 (* show full table for a file *)
 let handle_show_as_table (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "show_table" @/ string_urlencoded @/ return)
   @@ fun file req ->
   let@ chrono = query_wrap (Error.wrapf "serving show-table/%s" file) in
@@ -22,6 +22,13 @@ let handle_show_as_table (self : Server_common.t) : unit =
   let filter_pb = try List.assoc "pb" params with Not_found -> "" in
   let filter_res =
     try trf_of_string @@ List.assoc "res" params with Not_found -> None
+  in
+  let csv_params =
+    (if filter_pb = "" then [] else [ ("pb", filter_pb) ])
+    @
+    match filter_res with
+    | Some Test_top_result.TRF_all | None -> []
+    | Some t -> [ ("res", Test_top_result.string_of_trf t) ]
   in
 
   let page_size = 25 in
@@ -108,6 +115,7 @@ let handle_show_as_table (self : Server_common.t) : unit =
                 mk_button ~cls:"btn-info btn-sm btn-success m-3" []
                   [ txt "filter" ];
               ];
+            a [ A.href (uri_show_csv ~params:csv_params file) ] [ txt "as csv" ];
           ];
         h3 [] [ txt "full results" ];
         div [] [ pb_html full_table ];
@@ -119,7 +127,7 @@ let handle_show_as_table (self : Server_common.t) : unit =
 (* show list of individual results with URLs to single results for a file *)
 let handle_show_detailed (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "show_detailed" @/ string_urlencoded @/ return)
   @@ fun db_file req ->
   let@ chrono = query_wrap (Error.wrapf "serving show_detailed/%s" db_file) in
@@ -295,7 +303,7 @@ let handle_show_detailed (self : Server_common.t) : unit =
 (* show invidual result *)
 let handle_show_single (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(
       exact "show_single" @/ string_urlencoded @/ string_urlencoded
       @/ string_urlencoded @/ return)
@@ -368,7 +376,7 @@ let handle_show_single (self : Server_common.t) : unit =
 (* export as CSV *)
 let handle_show_csv (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "show_csv" @/ string_urlencoded @/ return)
   @@ fun db_file req ->
   let@ chrono = query_wrap (Error.wrapf "serving show_csv/%s" db_file) in
@@ -386,7 +394,15 @@ let handle_show_csv (self : Server_common.t) : unit =
     try Some (List.assoc "provers" query |> CCString.split_on_char ',')
     with _ -> None
   in
-  let csv = Test_top_result.db_to_csv_string ?provers db in
+  let filter_pb = try List.assoc "pb" query with Not_found -> "" in
+  let filter_res =
+    match trf_of_string (try List.assoc "res" query with Not_found -> "all") with
+    | Some t -> t
+    | None -> Test_top_result.TRF_all
+  in
+  let csv =
+    Test_top_result.db_to_csv_string ?provers ~filter_pb ~filter_res db
+  in
   Log.debug (fun k ->
       k "successful reply in %.3fs for /show_csv/%S/"
         (Misc.Chrono.elapsed chrono)
@@ -394,7 +410,7 @@ let handle_show_csv (self : Server_common.t) : unit =
   H.Response.make_string
     ~headers:
       [
-        "Content-Type", "plain/csv";
+        "Content-Type", "text/csv";
         "Content-Disposition", "attachment; filename=\"results.csv\"";
       ]
     (Ok csv)

@@ -120,10 +120,12 @@ val db_to_printbox_table :
 
 val to_printbox_bad : t -> (string * PrintBox.t) list
 val to_printbox_errors : t -> (string * PrintBox.t) list
-val db_to_csv : ?provers:string list -> Db.t -> Csv.t
+val db_to_csv :
+  ?provers:string list -> ?filter_pb:string -> ?filter_res:tr_filter -> Db.t -> Csv.t
 val to_csv : ?provers:string list -> t -> Csv.t
 val to_csv_chan : ?provers:string list -> out_channel -> t -> unit
-val db_to_csv_string : ?provers:string list -> Db.t -> string
+val db_to_csv_string :
+  ?provers:string list -> ?filter_pb:string -> ?filter_res:tr_filter -> Db.t -> string
 val to_csv_string : ?provers:string list -> t -> string
 
 val to_csv_file : ?provers:string list -> string -> t -> unit

@@ -6,7 +6,7 @@ module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 
 let handle_tasks (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET H.Route.(exact "tasks" @/ return)
+  Server_common.add_route_handler self ~meth:`GET H.Route.(exact "tasks" @/ return)
   @@ fun _req ->
   let@ _chrono = query_wrap (Error.wrap "serving /tasks/") in
   let tasks = Definitions.all_tasks self.defs |> List.map With_loc.view in
@@ -47,7 +47,7 @@ let handle_tasks (self : Server_common.t) : unit =
 
 let handle_run (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`POST
+  Server_common.add_route_handler self ~meth:`POST
     ~middlewares:
       [
         Auth_middleware.middleware ~allow_localhost:self.allow_localhost
@@ -71,7 +71,7 @@ let handle_run (self : Server_common.t) : unit =
 
 let handle_job_interrupt (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`POST
+  Server_common.add_route_handler self ~meth:`POST
     ~middlewares:
       [
         Auth_middleware.middleware ~allow_localhost:self.allow_localhost

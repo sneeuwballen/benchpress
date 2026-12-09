@@ -6,7 +6,7 @@ module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 
 (* serve list of benchmarks *)
 let handle_list_benchs (self : Server_common.t) : unit =
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "list-benchs" @/ return)
   @@ fun req ->
   let@ chrono = Server_common.query_wrap (Error.wrap "serving /list-benchs/") in
@@ -27,7 +27,7 @@ let handle_list_benchs (self : Server_common.t) : unit =
 
 (* index *)
 let handle_root (self : Server_common.t) : unit =
-  H.add_route_handler self.server ~meth:`GET H.Route.(return) @@ fun _req ->
+  Server_common.add_route_handler self ~meth:`GET H.Route.(return) @@ fun _req ->
   let open Server_common in
   let@ chrono = query_wrap (Error.wrap "serving /") in
 
@@ -98,7 +98,7 @@ let handle_root (self : Server_common.t) : unit =
 
 (* summary for a file. Called in lazy-load typically. *)
 let handle_file_summary (self : Server_common.t) : unit =
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "file-sum" @/ string_urlencoded @/ return)
   @@ fun file _req ->
   let open Server_common in

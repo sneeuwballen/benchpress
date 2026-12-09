@@ -26,7 +26,15 @@ type t = {
   allow_localhost: bool;
   auth: Auth.t;
   ext_jobs: Ext_jobs.t;
+  timeout_mw: H.Middleware.t;
 }
+
+(* like {!H.add_route_handler} but wraps the handler with the per-request
+   timeout middleware; [middlewares] are added inside of it *)
+let add_route_handler (self : t) ?accept ?(middlewares = []) ?meth route f =
+  H.add_route_handler ?accept
+    ~middlewares:(self.timeout_mw :: middlewares)
+    ?meth self.server route f
 
 let html_redirect ~href (str : string) : Html.elt =
   let open Html in
@@ -159,7 +167,16 @@ let uri_show_table ?params ?(offset = 0) file =
   spf "/show_table/%s/?offset=%d" (U.percent_encode file) offset
   |> enc_params ?params
 
-let uri_show_csv file = spf "/show_csv/%s" (U.percent_encode file)
+let uri_show_csv ?(params = []) file =
+  let base = spf "/show_csv/%s" (U.percent_encode file) in
+  if params = [] then base
+  else
+    spf "%s?%s" base
+      (String.concat "&"
+      @@ List.map
+           (fun (k, v) ->
+              spf "%s=%s" (U.percent_encode k) (U.percent_encode v))
+           params)
 let link_get_file pb = PB.link (PB.text pb) ~uri:(uri_get_file pb)
 
 exception E of Error.t * int
@@ -233,38 +250,6 @@ let record_http_class code =
   Opentelemetry.Meter.Instrument.Int_counter.add
     (List.assoc (http_class code) class_counters)
     1
-
-let trace_middleware : H.Middleware.t =
- fun h req ~resp ->
-  let t0 = Unix.gettimeofday () in
-  let@ _span = Trace.with_span ~parent:None ~__FILE__ ~__LINE__ "http.handle" in
-  Trace.add_data_to_span _span
-    [
-      "http.path", `String req.path;
-      "http.method", `String (H.Meth.to_string req.meth);
-    ];
-  let resp (response : H.Response.t) =
-    let size =
-      match response.body with
-      | `String s -> [ "body.size", `Int (String.length s) ]
-      | `Void -> [ "body.size", `Int 0 ]
-      | `Stream _ | `Writer _ -> []
-    in
-    Trace.add_data_to_span _span
-      (size @ [ "http.response.code", `Int response.code ]);
-    Opentelemetry.Meter.Instrument.Histogram.record req_duration
-      (Unix.gettimeofday () -. t0);
-    record_http_class response.code;
-    resp response
-  in
-  try h req ~resp
-  with exn ->
-    let bt = Printexc.get_raw_backtrace () in
-    Opentelemetry_trace.record_exception _span exn bt;
-    Opentelemetry.Meter.Instrument.Histogram.record req_duration
-      (Unix.gettimeofday () -. t0);
-    record_http_class 500;
-    Printexc.raise_with_backtrace exn bt
 
 (** user metadata: render the fragment (table + add form) *)
 let render_user_meta_html file entries =

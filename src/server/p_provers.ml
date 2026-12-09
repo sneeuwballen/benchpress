@@ -6,7 +6,7 @@ module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 
 let handle_provers (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET H.Route.(exact "provers" @/ return)
+  Server_common.add_route_handler self ~meth:`GET H.Route.(exact "provers" @/ return)
   @@ fun req ->
   let@ _chrono = query_wrap (Error.wrap "serving /provers/") in
   let name =

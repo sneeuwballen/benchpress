@@ -6,7 +6,7 @@ module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 
 let handle_show_errors (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "show-err" @/ string_urlencoded @/ return)
   @@ fun file _req ->
   let@ chrono = query_wrap (Error.wrapf "serving show-err/%s" file) in
@@ -74,7 +74,7 @@ let handle_show_errors (self : Server_common.t) : unit =
 
 let handle_show_invalid (self : Server_common.t) : unit =
   let open Server_common in
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "show-invalid" @/ string_urlencoded @/ return)
   @@ fun file _req ->
   let@ chrono = query_wrap (Error.wrapf "serving show-invalid/%s" file) in

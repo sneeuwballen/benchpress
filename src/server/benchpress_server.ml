@@ -7,15 +7,15 @@ module PB = PrintBox
 module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 
 let handle_health (self : Server_common.t) : unit =
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "health" @/ return)
     (fun _req -> H.Response.make_string @@ Ok "ok")
 
-let handle_assets self : unit =
+let handle_assets (self : Server_common.t) : unit =
   let mk_path p' ctype value =
     let h = Digest.to_hex (Digest.string value) in
     let etag = Printf.sprintf {|"%s"|} h in
-    H.add_route_handler self ~meth:`GET
+    Server_common.add_route_handler self ~meth:`GET
       H.Route.(exact p' @/ return)
       (fun req ->
         let inm = H.Request.get_header req "If-None-Match" in
@@ -41,7 +41,7 @@ let handle_assets self : unit =
 (** {2 External progress reporting endpoint + HTMX status fragment} *)
 
 let handle_ext_progress (self : Server_common.t) : unit =
-  H.add_route_handler self.server ~meth:`POST
+  Server_common.add_route_handler self ~meth:`POST
     H.Route.(exact "api" @/ exact "progress" @/ return)
   @@ fun req ->
   let body = H.Request.body req in
@@ -215,7 +215,7 @@ let build_progress_bars (self : Server_common.t) ~(now : float) : string =
     div [ A.class_ "mb-2" ] cards |> to_string_elt
 
 let handle_ext_jobs_status (self : Server_common.t) : unit =
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "api" @/ exact "ext-jobs-status" @/ return)
   @@ fun _req ->
   let now = Unix.gettimeofday () in
@@ -322,7 +322,7 @@ let handle_nats_progress (self : Server_common.t) ~(sw : Eio.Switch.t) ~net :
     )
 
 let handle_file (self : Server_common.t) : unit =
-  H.add_route_handler self.server ~meth:`GET
+  Server_common.add_route_handler self ~meth:`GET
     H.Route.(exact "get-file" @/ string_urlencoded @/ return)
     (fun file _req ->
       Log.debug (fun k -> k "get-file: `%s`" file);
@@ -356,10 +356,17 @@ module Cmd = struct
         else
           "0.0.0.0"
       in
+      let clock = Eio.Stdenv.clock stdenv in
+      let timeout_mw = Middlewares.enforce_timeout ~clock ~timeout_s:10. in
       Eio.Switch.run @@ fun sw ->
       let server =
         Tiny_httpd_eio.create ~stdenv ~sw
-          ~middlewares:[ `Stage 1, Server_common.trace_middleware ]
+          ~middlewares:[
+            ( `Stage 1,
+              Middlewares.rate_limiter ~clock
+              @@ Middlewares.Bucket.create ~capacity:30. ~refill_per_s:30. );
+            `Stage 2, Middlewares.trace_middleware;
+          ]
           ~max_connections:32 ~addr ?port ()
       in
 
@@ -380,6 +387,7 @@ module Cmd = struct
           allow_localhost;
           auth;
           ext_jobs = Server_common.Ext_jobs.create ();
+          timeout_mw;
         }
       in
       let mcp_reg = Benchpress_mcp.Mcp.create () in
@@ -395,7 +403,7 @@ module Cmd = struct
       handle_health self;
       P_root.handle_list_benchs self;
       P_root.handle_file_summary self;
-      handle_assets server;
+      handle_assets self;
       P_show.handle_show self;
       P_meta.handle_user_meta_get self;
       P_meta.handle_user_meta_post self;
@@ -424,14 +432,15 @@ module Cmd = struct
            ~headers:H.Headers.([] |> set "content-type" "application/json")
            (Ok resp_body)
        in
-       H.add_route_handler self.server ~meth:`POST
+       Server_common.add_route_handler self ~meth:`POST
          H.Route.(exact "mcp" @/ return)
          mcp_handler);
       handle_ext_progress self;
       handle_ext_jobs_status self;
       handle_progress_sse self;
       Api_handler.register ~allow_localhost ~auth:self.auth ~task_q:self.task_q
-        ~defs:self.defs ~data_dir:self.data_dir ~http_server:self.server;
+        ~defs:self.defs ~data_dir:self.data_dir ~timeout_mw
+        ~http_server:self.server;
       H.run server |> CCResult.map_err Error.of_exn
     with e -> Error (Error.of_exn e)
 
