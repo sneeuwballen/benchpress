@@ -178,6 +178,7 @@ let table_to_csv (t : table) : Csv.t =
 
 let db_to_csv ?provers ?(filter_pb = "") ?(filter_res = TRF_all) db : Csv.t =
   db_to_table ?provers ~filter_pb ~filter_res db |> table_to_csv
+
 let to_csv ?provers t : Csv.t = to_table ?provers t |> table_to_csv
 
 let table_to_printbox ?(link_pb = default_linker)
@@ -278,6 +279,7 @@ let str_of_csv_ csv =
 
 let db_to_csv_string ?provers ?(filter_pb = "") ?(filter_res = TRF_all) db =
   db_to_csv ?provers ~filter_pb ~filter_res db |> str_of_csv_
+
 let to_csv_string ?provers t = to_csv ?provers t |> str_of_csv_
 
 let db_prepare (db : Db.t) : _ =

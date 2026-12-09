@@ -69,24 +69,28 @@ end = struct
     self.last <- now;
     if self.tokens >= 1. then (
       self.tokens <- self.tokens -. 1.;
-      true)
-    else false
+      true
+    ) else
+      false
 end
 
 let rate_limiter ~clock ~bucket_of : H.Middleware.t =
  fun h req ~resp ->
-  if Bucket.try_acquire ~now:(Eio.Time.now clock) (bucket_of req) then h req ~resp
+  if Bucket.try_acquire ~now:(Eio.Time.now clock) (bucket_of req) then
+    h req ~resp
   else (
     (* response bypasses the trace middleware, record the class here *)
     record_http_class 429;
     resp
       (H.Response.make_raw ~code:429
-         ~headers:[ ("retry-after", "1") ]
-         "rate limit exceeded"))
+         ~headers:[ "retry-after", "1" ]
+         "rate limit exceeded")
+  )
 
 (* [Eio.Time.Timeout] turns into a 503; note the handler is only interrupted at
    yield points, CPU-bound work runs to completion *)
 let enforce_timeout ~clock ~timeout_s : H.Middleware.t =
  fun h req ~resp ->
   try Eio.Time.with_timeout_exn clock timeout_s @@ fun () -> h req ~resp
-  with Eio.Time.Timeout -> resp (H.Response.make_raw ~code:503 "request timed out")
+  with Eio.Time.Timeout ->
+    resp (H.Response.make_raw ~code:503 "request timed out")

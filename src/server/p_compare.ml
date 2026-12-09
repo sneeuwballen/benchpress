@@ -7,7 +7,8 @@ module Log = (val Logs.src_log (Logs.Src.create "benchpress-serve"))
 (* compare different provers *)
 let handle_compare2 (self : Server_common.t) : unit =
   let open Server_common in
-  Server_common.add_route_handler self ~meth:`GET H.Route.(exact "compare2" @/ return)
+  Server_common.add_route_handler self ~meth:`GET
+    H.Route.(exact "compare2" @/ return)
   @@ fun req ->
   let@ _chrono = query_wrap (Error.wrap "serving /compare2/") in
   let provers =
@@ -188,7 +189,8 @@ let handle_compare2 (self : Server_common.t) : unit =
 (* compare files *)
 let handle_compare (self : Server_common.t) : unit =
   let open Server_common in
-  Server_common.add_route_handler self ~meth:`POST H.Route.(exact "compare" @/ return)
+  Server_common.add_route_handler self ~meth:`POST
+    H.Route.(exact "compare" @/ return)
   @@ fun req ->
   let body = H.Request.body req |> String.trim in
   let@ _chrono =

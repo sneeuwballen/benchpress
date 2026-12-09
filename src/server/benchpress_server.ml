@@ -367,17 +367,26 @@ module Cmd = struct
       in
       let bucket_of req =
         match req.H.Request.path_components with
-        | [ "health"; "css"; "js"; "echarts.js"; "htmx.js"; "htmx-echarts.js"; "favicon.png" ]
-          -> cheap_bucket
+        | [
+         "health";
+         "css";
+         "js";
+         "echarts.js";
+         "htmx.js";
+         "htmx-echarts.js";
+         "favicon.png";
+        ] ->
+          cheap_bucket
         | _ -> default_bucket
       in
       Eio.Switch.run @@ fun sw ->
       let server =
         Tiny_httpd_eio.create ~stdenv ~sw
-          ~middlewares:[
-            `Stage 1, Middlewares.rate_limiter ~clock ~bucket_of;
-            `Stage 2, Middlewares.trace_middleware;
-          ]
+          ~middlewares:
+            [
+              `Stage 1, Middlewares.rate_limiter ~clock ~bucket_of;
+              `Stage 2, Middlewares.trace_middleware;
+            ]
           ~max_connections:32 ~addr ?port ()
       in
 

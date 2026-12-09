@@ -171,14 +171,15 @@ let uri_show_table ?params ?(offset = 0) file =
 
 let uri_show_csv ?(params = []) file =
   let base = spf "/show_csv/%s" (U.percent_encode file) in
-  if params = [] then base
+  if params = [] then
+    base
   else
     spf "%s?%s" base
       (String.concat "&"
       @@ List.map
-           (fun (k, v) ->
-              spf "%s=%s" (U.percent_encode k) (U.percent_encode v))
+           (fun (k, v) -> spf "%s=%s" (U.percent_encode k) (U.percent_encode v))
            params)
+
 let link_get_file pb = PB.link (PB.text pb) ~uri:(uri_get_file pb)
 
 exception E of Error.t * int

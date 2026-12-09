@@ -24,11 +24,14 @@ let handle_show_as_table (self : Server_common.t) : unit =
     try trf_of_string @@ List.assoc "res" params with Not_found -> None
   in
   let csv_params =
-    (if filter_pb = "" then [] else [ ("pb", filter_pb) ])
+    (if filter_pb = "" then
+       []
+     else
+       [ "pb", filter_pb ])
     @
     match filter_res with
     | Some Test_top_result.TRF_all | None -> []
-    | Some t -> [ ("res", Test_top_result.string_of_trf t) ]
+    | Some t -> [ "res", Test_top_result.string_of_trf t ]
   in
 
   let page_size = 25 in
@@ -396,7 +399,9 @@ let handle_show_csv (self : Server_common.t) : unit =
   in
   let filter_pb = try List.assoc "pb" query with Not_found -> "" in
   let filter_res =
-    match trf_of_string (try List.assoc "res" query with Not_found -> "all") with
+    match
+      trf_of_string (try List.assoc "res" query with Not_found -> "all")
+    with
     | Some t -> t
     | None -> Test_top_result.TRF_all
   in

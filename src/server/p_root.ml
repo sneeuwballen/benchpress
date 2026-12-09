@@ -27,7 +27,8 @@ let handle_list_benchs (self : Server_common.t) : unit =
 
 (* index *)
 let handle_root (self : Server_common.t) : unit =
-  Server_common.add_route_handler self ~meth:`GET H.Route.(return) @@ fun _req ->
+  Server_common.add_route_handler self ~meth:`GET H.Route.(return)
+  @@ fun _req ->
   let open Server_common in
   let@ chrono = query_wrap (Error.wrap "serving /") in
 
