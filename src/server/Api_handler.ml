@@ -92,6 +92,9 @@ let handle_rpc (Handler { rpc; f }) (http_req : string H.Request.t) :
       H.Response.make_writer @@ Ok (H.IO.Writer.make ~write ())
   with
   | Fail (code, msg) -> return_error code msg
+  (* cancelled, e.g. by enforce_timeout: re-raise so the 503 reply isn't masked
+     by a twirp error *)
+  | Eio.Cancel.Cancelled _ as exn -> raise exn
   | exn ->
     return_error Error_codes.Internal
       (Some (Printf.sprintf "handler raised: %s" (Printexc.to_string exn)))
@@ -262,5 +265,6 @@ let register ~(allow_localhost : bool) ~auth ~task_q ~defs ~data_dir ~timeout_mw
   in
   Log.info (fun k -> k "registering API service");
   add_service
-    ~middlewares:[ Auth_middleware.middleware ~allow_localhost auth; timeout_mw ]
+    ~middlewares:
+      [ Auth_middleware.middleware ~allow_localhost auth; timeout_mw ]
     http_server service

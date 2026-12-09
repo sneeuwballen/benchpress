@@ -73,9 +73,9 @@ end = struct
     else false
 end
 
-let rate_limiter ~clock bucket : H.Middleware.t =
+let rate_limiter ~clock ~bucket_of : H.Middleware.t =
  fun h req ~resp ->
-  if Bucket.try_acquire ~now:(Eio.Time.now clock) bucket then h req ~resp
+  if Bucket.try_acquire ~now:(Eio.Time.now clock) (bucket_of req) then h req ~resp
   else (
     (* response bypasses the trace middleware, record the class here *)
     record_http_class 429;

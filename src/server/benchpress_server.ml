@@ -358,13 +358,24 @@ module Cmd = struct
       in
       let clock = Eio.Stdenv.clock stdenv in
       let timeout_mw = Middlewares.enforce_timeout ~clock ~timeout_s:10. in
+      (* the cheap endpoints are in-memory strings, no DB reads *)
+      let default_bucket =
+        Middlewares.Bucket.create ~capacity:30. ~refill_per_s:30.
+      in
+      let cheap_bucket =
+        Middlewares.Bucket.create ~capacity:1000. ~refill_per_s:100.
+      in
+      let bucket_of req =
+        match req.H.Request.path_components with
+        | [ "health"; "css"; "js"; "echarts.js"; "htmx.js"; "htmx-echarts.js"; "favicon.png" ]
+          -> cheap_bucket
+        | _ -> default_bucket
+      in
       Eio.Switch.run @@ fun sw ->
       let server =
         Tiny_httpd_eio.create ~stdenv ~sw
           ~middlewares:[
-            ( `Stage 1,
-              Middlewares.rate_limiter ~clock
-              @@ Middlewares.Bucket.create ~capacity:30. ~refill_per_s:30. );
+            `Stage 1, Middlewares.rate_limiter ~clock ~bucket_of;
             `Stage 2, Middlewares.trace_middleware;
           ]
           ~max_connections:32 ~addr ?port ()
