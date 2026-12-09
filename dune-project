@@ -92,6 +92,7 @@
   (tiny_httpd
    (>= 0.17))
   tiny_httpd_eio
+  (mtime (>= 2.0))
   (eio
    (>= 1.0))
   (eio_posix
