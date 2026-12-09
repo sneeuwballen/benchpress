@@ -3,7 +3,6 @@ open Common
 open Server_common
 
 open struct
-  let ( let@ ) = ( @@ )
   let time_since t = (Mtime_clock.count t |> Mtime.Span.to_float_ns) /. 1e9
 end
 
@@ -64,8 +63,9 @@ end = struct
 
   let try_acquire ~now self =
     Mutex.protect self.mu @@ fun () ->
-    self.tokens <-
-      min self.cap (self.tokens +. ((now -. self.last) *. self.rate));
+    (* the eio clock is wall time and can step backwards; don't go negative *)
+    let dt = max 0. (now -. self.last) in
+    self.tokens <- min self.cap (self.tokens +. (dt *. self.rate));
     self.last <- now;
     if self.tokens >= 1. then (
       self.tokens <- self.tokens -. 1.;

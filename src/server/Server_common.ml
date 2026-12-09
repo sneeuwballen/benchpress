@@ -30,10 +30,12 @@ type t = {
 }
 
 (* like {!H.add_route_handler} but wraps the handler with the per-request
-   timeout middleware; [middlewares] are added inside of it *)
+   timeout middleware. NOTE: tiny_httpd reverses the per-route middleware list
+   before composing, so [middlewares] must come first and the timeout last to
+   run inside of it *)
 let add_route_handler (self : t) ?accept ?(middlewares = []) ?meth route f =
   H.add_route_handler ?accept
-    ~middlewares:(self.timeout_mw :: middlewares)
+    ~middlewares:(middlewares @ [ self.timeout_mw ])
     ?meth self.server route f
 
 let html_redirect ~href (str : string) : Html.elt =

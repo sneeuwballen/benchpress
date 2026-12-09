@@ -262,5 +262,5 @@ let register ~(allow_localhost : bool) ~auth ~task_q ~defs ~data_dir ~timeout_mw
   in
   Log.info (fun k -> k "registering API service");
   add_service
-    ~middlewares:[ timeout_mw; Auth_middleware.middleware ~allow_localhost auth ]
+    ~middlewares:[ Auth_middleware.middleware ~allow_localhost auth; timeout_mw ]
     http_server service
